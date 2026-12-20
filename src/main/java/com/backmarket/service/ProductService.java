@@ -1,13 +1,14 @@
 package com.backmarket.service;
 
 import com.backmarket.dto.PriceResponseDto;
+import com.backmarket.dto.ProductFilter;
 import com.backmarket.dto.ProductResponseDto;
 import com.backmarket.entity.Product;
 import com.backmarket.repository.ProductRepository;
+import com.backmarket.util.Pagination;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,37 +23,14 @@ public class ProductService {
     private PriceService priceService;
 
     /* GET */
-    public List<ProductResponseDto> getProductsByFilters(String category, String tags) {
-
-        List<Integer> categories = null;
-        String[] tagArray = null;
-
-        if (category != null && !category.isBlank()) {
-            categories = Arrays.stream(category.split(","))
-                    .map(String::trim)
-                    .map(Integer::parseInt)
-                    .toList();
+    public List<ProductResponseDto> searchProducts(ProductFilter filter) {
+        Pagination.validate(filter.limit(), filter.page());
+        if (filter.minPrice() != null && filter.maxPrice() != null
+                && filter.minPrice() > filter.maxPrice()) {
+            throw new IllegalArgumentException("'minPrice' cannot be greater than 'maxPrice'.");
         }
 
-        if (tags != null && !tags.isBlank()) {
-            tagArray = Arrays.stream(tags.split(","))
-                    .map(String::trim)
-                    .toArray(String[]::new);
-        }
-
-        List<Product> products;
-
-        if (categories != null && tagArray != null) {
-            products = productRepository.findByCategoriesAndTags(categories, tagArray);
-        } else if (categories != null) {
-            products = productRepository.findByCategories(categories);
-        } else if (tagArray != null) {
-            products = productRepository.findByTags(tagArray);
-        } else {
-            products = productRepository.findAll();
-        }
-
-        return products.stream()
+        return productRepository.search(filter).stream()
                 .map(this::mapToProductResponse)
                 .toList();
     }

@@ -1,7 +1,10 @@
 package com.backmarket.repository;
 
 import com.backmarket.entity.Price;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,5 +15,18 @@ public interface PriceRepository extends JpaRepository<Price, UUID> {
     List<Price> findByProductId(UUID productId);
 
     Optional<Price> findByProductIdAndStatus (UUID productId, Integer status);
+
+    @Query("""
+        SELECT p FROM Price p
+        WHERE (:productId IS NULL OR p.productId = :productId)
+          AND (:status    IS NULL OR p.status    = :status)
+          AND (:minPrice  IS NULL OR p.price    >= :minPrice)
+          AND (:maxPrice  IS NULL OR p.price    <= :maxPrice)
+    """)
+    List<Price> search(@Param("productId") UUID productId,
+                       @Param("status") Integer status,
+                       @Param("minPrice") Integer minPrice,
+                       @Param("maxPrice") Integer maxPrice,
+                       Pageable pageable);
 
 }

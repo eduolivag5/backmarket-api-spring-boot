@@ -3,7 +3,9 @@ package com.backmarket.controller;
 import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.entity.Brand;
 import com.backmarket.service.BrandService;
+import com.backmarket.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -23,27 +25,29 @@ public class BrandController {
     /* GET */
     @Operation(
             summary = "Get brands",
-            description = "Retrieve all brands or filter them by category."
+            description = "Retrieve all brands, optionally filtered by category and/or name."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Request completed successfully."),
+            @ApiResponse(responseCode = "400", description = "Invalid filter value.",
+                    content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error.",
                     content = @Content)
     })
     @GetMapping
     public ResponseEntity<ApiResponseDto<?>> getBrands(
-            @RequestParam(required = false) Integer category
+            @Parameter(description = "Category ids, comma separated.", example = "1,2")
+            @RequestParam(required = false) String category,
+            @Parameter(description = "Text contained in the brand name (case insensitive).")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Maximum number of brands returned (1-" + Pagination.MAX_LIMIT + ").")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Page index (0-based), used together with limit.")
+            @RequestParam(required = false) Integer page
     ) {
-
-        if (category != null) {
-            return ResponseEntity.ok(
-                    new ApiResponseDto<>(false, "OK",
-                            brandService.getBrandsByCategory(category))
-            );
-        }
-
         return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", brandService.getAllBrands())
+                new ApiResponseDto<>(false, "OK", brandService.getBrands(
+                        Pagination.csvInts(category, "category"), search, limit, page))
         );
     }
 

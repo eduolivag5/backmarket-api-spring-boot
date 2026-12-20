@@ -3,7 +3,9 @@ package com.backmarket.controller;
 import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.entity.Category;
 import com.backmarket.service.CategoryService;
+import com.backmarket.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -25,7 +27,7 @@ public class CategoryController {
     /* GET */
     @Operation(
             summary = "Get categories",
-            description = "Retrieve all categories or a single category by its ID."
+            description = "Retrieve a single category by its ID, or all categories optionally filtered by name."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Request completed successfully."),
@@ -36,7 +38,14 @@ public class CategoryController {
     })
     @GetMapping
     public ResponseEntity<ApiResponseDto<?>> getCategories(
-            @RequestParam(required = false) Integer id
+            @Parameter(description = "Category id. If present, the other filters are ignored.")
+            @RequestParam(required = false) Integer id,
+            @Parameter(description = "Text contained in the category name (case insensitive).")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Maximum number of categories returned (1-" + Pagination.MAX_LIMIT + ").")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Page index (0-based), used together with limit.")
+            @RequestParam(required = false) Integer page
     ) {
         if (id != null) {
             Optional<Category> category = categoryService.getCategoryById(id);
@@ -55,7 +64,7 @@ public class CategoryController {
             );
         }
 
-        List<Category> categories = categoryService.getAllCategories();
+        List<Category> categories = categoryService.getCategories(search, limit, page);
         List<Map<String, Object>> data = new ArrayList<>();
 
         for (Category c : categories) {

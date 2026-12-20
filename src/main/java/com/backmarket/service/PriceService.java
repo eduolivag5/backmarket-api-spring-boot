@@ -5,7 +5,9 @@ import com.backmarket.entity.PhoneStatus;
 import com.backmarket.entity.Price;
 import com.backmarket.repository.PhoneStatusRepository;
 import com.backmarket.repository.PriceRepository;
+import com.backmarket.util.Pagination;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,6 +26,14 @@ public class PriceService {
     /* GET */
     public List<PriceResponseDto> getAllPrices() {
         return priceRepository.findAll().stream().map(this::mapToPriceDto).toList();
+    }
+
+    public List<PriceResponseDto> searchPrices(UUID productId, Integer status, Integer minPrice,
+                                               Integer maxPrice, Integer limit, Integer page) {
+        Sort order = Sort.by("productId", "status", "id");
+        return priceRepository.search(productId, status, minPrice, maxPrice,
+                        Pagination.pageable(limit, page, order))
+                .stream().map(this::mapToPriceDto).toList();
     }
 
     public Optional<PriceResponseDto> getPriceById(UUID id) {

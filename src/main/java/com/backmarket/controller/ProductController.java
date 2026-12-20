@@ -1,10 +1,14 @@
 package com.backmarket.controller;
 
 import com.backmarket.dto.ApiResponseDto;
+import com.backmarket.dto.ProductFilter;
 import com.backmarket.dto.ProductResponseDto;
 import com.backmarket.entity.Product;
+import com.backmarket.repository.ProductRepositoryImpl;
 import com.backmarket.service.ProductService;
+import com.backmarket.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -28,10 +32,13 @@ public class ProductController {
     /* GET */
     @Operation(
             summary = "Get products",
-            description = "Retrieve one or multiple products filtered by id, category, or tags."
+            description = "Retrieve a product by id, or search products combining any of the optional filters. "
+                    + "List filters accept comma separated values (e.g. category=1,2) and match ANY of them."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Request completed successfully."),
+            @ApiResponse(responseCode = "400", description = "Invalid filter value.",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Product not found.",
                     content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error.",
@@ -39,18 +46,56 @@ public class ProductController {
     })
     @GetMapping
     public ResponseEntity<ApiResponseDto<?>> getProducts(
+            @Parameter(description = "Product id. If present, the other filters are ignored.")
             @RequestParam(required = false) UUID id,
+            @Parameter(description = "Free text searched in name and short name (all words must match).")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Category ids, comma separated.", example = "1,2")
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) String tags
+            @Parameter(description = "Brand ids, comma separated.", example = "3")
+            @RequestParam(required = false) String brand,
+            @Parameter(description = "Tags, comma separated.")
+            @RequestParam(required = false) String tags,
+            @Parameter(description = "Colors, comma separated.")
+            @RequestParam(required = false) String colors,
+            @Parameter(description = "Storage sizes, comma separated.", example = "128,256")
+            @RequestParam(required = false) String storage,
+            @Parameter(description = "Minimum price (at least one price of the product must be >= this).")
+            @RequestParam(required = false) Integer minPrice,
+            @Parameter(description = "Maximum price (at least one price of the product must be <= this).")
+            @RequestParam(required = false) Integer maxPrice,
+            @Parameter(description = "Phone status id the product must have a price for "
+                    + "(combined with minPrice/maxPrice on that same price).")
+            @RequestParam(required = false) Integer status,
+            @Parameter(description = "Sort order: " + ProductRepositoryImpl.SORT_OPTIONS + ". Default: newest.")
+            @RequestParam(required = false) String sort,
+            @Parameter(description = "Maximum number of products returned (1-" + Pagination.MAX_LIMIT + ").")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Page index (0-based), used together with limit.")
+            @RequestParam(required = false) Integer page
     ) {
         if (id != null) {
-            return ResponseEntity.ok(new ApiResponseDto<>(
-                    false, "OK", productService.getProductById(id)
-            ));
+            Optional<ProductResponseDto> product = productService.getProductById(id);
+            if (product.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                        new ApiResponseDto<>(true, "Product not found.", null)
+                );
+            }
+            return ResponseEntity.ok(new ApiResponseDto<>(false, "OK", product.get()));
         }
 
+        ProductFilter filter = new ProductFilter(
+                search,
+                Pagination.csvInts(category, "category"),
+                Pagination.csvInts(brand, "brand"),
+                Pagination.csv(tags),
+                Pagination.csv(colors),
+                Pagination.csvInts(storage, "storage"),
+                minPrice, maxPrice, status, sort, limit, page
+        );
+
         return ResponseEntity.ok(new ApiResponseDto<>(
-                false, "OK", productService.getProductsByFilters(category, tags)
+                false, "OK", productService.searchProducts(filter)
         ));
     }
 

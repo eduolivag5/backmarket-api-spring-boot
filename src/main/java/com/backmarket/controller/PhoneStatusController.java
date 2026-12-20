@@ -3,7 +3,9 @@ package com.backmarket.controller;
 import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.entity.PhoneStatus;
 import com.backmarket.service.PhoneStatusService;
+import com.backmarket.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -40,7 +42,14 @@ public class PhoneStatusController {
     })
     @GetMapping
     public ResponseEntity<ApiResponseDto<?>> getAllStatus(
-            @RequestParam(required = false) Integer id
+            @Parameter(description = "Status id. If present, the other filters are ignored.")
+            @RequestParam(required = false) Integer id,
+            @Parameter(description = "Text contained in the status name (case insensitive).")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "Maximum number of statuses returned (1-" + Pagination.MAX_LIMIT + ").")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Page index (0-based), used together with limit.")
+            @RequestParam(required = false) Integer page
     ) {
         if (id != null) {
             Optional<PhoneStatus> status = phoneStatusService.getStatusById(id);
@@ -57,7 +66,7 @@ public class PhoneStatusController {
         }
 
         return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", phoneStatusService.getAllStatus())
+                new ApiResponseDto<>(false, "OK", phoneStatusService.getStatuses(search, limit, page))
         );
     }
 }

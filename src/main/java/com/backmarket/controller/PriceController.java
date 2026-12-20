@@ -4,7 +4,9 @@ import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.dto.PriceResponseDto;
 import com.backmarket.entity.Price;
 import com.backmarket.service.PriceService;
+import com.backmarket.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -29,10 +31,12 @@ public class PriceController {
     /* GET */
     @Operation(
             summary = "Get prices",
-            description = "Retrieve all prices or prices associated with a specific product."
+            description = "Retrieve prices, optionally filtered by product, status and price range."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Request completed successfully."),
+            @ApiResponse(responseCode = "400", description = "Invalid filter value.",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Product prices not found.",
                     content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error.",
@@ -40,24 +44,35 @@ public class PriceController {
     })
     @GetMapping
     public ResponseEntity<ApiResponseDto<?>> getPrices(
-            @RequestParam(required = false) UUID id
+            @Parameter(description = "Product id.")
+            @RequestParam(required = false) UUID id,
+            @Parameter(description = "Phone status id.")
+            @RequestParam(required = false) Integer status,
+            @Parameter(description = "Minimum price (inclusive).")
+            @RequestParam(required = false) Integer minPrice,
+            @Parameter(description = "Maximum price (inclusive).")
+            @RequestParam(required = false) Integer maxPrice,
+            @Parameter(description = "Maximum number of prices returned (1-" + Pagination.MAX_LIMIT + ").")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Page index (0-based), used together with limit.")
+            @RequestParam(required = false) Integer page
     ) {
-        if (id != null) {
-            List<PriceResponseDto> pricesList = priceService.getPricesByProduct(id);
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new IllegalArgumentException("'minPrice' cannot be greater than 'maxPrice'.");
+        }
 
-            if (pricesList.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                        new ApiResponseDto<>(true, "Product prices not found.", null)
-                );
-            }
+        List<PriceResponseDto> pricesList =
+                priceService.searchPrices(id, status, minPrice, maxPrice, limit, page);
 
-            return ResponseEntity.ok(
-                    new ApiResponseDto<>(false, "OK", pricesList)
+        boolean onlyProductFilter = status == null && minPrice == null && maxPrice == null;
+        if (id != null && onlyProductFilter && pricesList.isEmpty() && (page == null || page == 0)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    new ApiResponseDto<>(true, "Product prices not found.", null)
             );
         }
 
         return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", priceService.getAllPrices())
+                new ApiResponseDto<>(false, "OK", pricesList)
         );
     }
 
