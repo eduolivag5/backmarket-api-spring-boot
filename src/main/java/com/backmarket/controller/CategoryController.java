@@ -1,5 +1,6 @@
 package com.backmarket.controller;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.entity.Category;
 import com.backmarket.service.CategoryService;
@@ -64,18 +65,12 @@ public class CategoryController {
             );
         }
 
-        List<Category> categories = categoryService.getCategories(search, limit, page);
-        List<Map<String, Object>> data = new ArrayList<>();
+        PagedResult<Map<String, Object>> data = categoryService.getCategories(search, limit, page)
+                .map(c -> Map.<String, Object>of(
+                        "id", c.getId(),
+                        "name", c.getCategory()
+                ));
 
-        for (Category c : categories) {
-            data.add(Map.of(
-                    "id", c.getId(),
-                    "name", c.getCategory()
-            ));
-        }
-
-        return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", data)
-        );
+        return ResponseEntity.ok(ApiResponseDto.ok(data));
     }
 }

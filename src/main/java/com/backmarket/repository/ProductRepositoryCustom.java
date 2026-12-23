@@ -1,12 +1,12 @@
 package com.backmarket.repository;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.ProductFilter;
 import com.backmarket.entity.Product;
 
-import java.util.List;
-
 public interface ProductRepositoryCustom {
 
-    List<Product> search(ProductFilter filter);
+    /** Returns the requested page plus the total number of products matching the filter. */
+    PagedResult<Product> search(ProductFilter filter);
 
 }

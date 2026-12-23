@@ -1,5 +1,6 @@
 package com.backmarket.repository;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.ProductFilter;
 import com.backmarket.entity.Product;
 import com.backmarket.util.Pagination;
@@ -37,9 +38,30 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
     @Override
     @SuppressWarnings("unchecked")
-    public List<Product> search(ProductFilter f) {
-        StringBuilder sql = new StringBuilder("SELECT p.* FROM products_v2 p WHERE 1 = 1");
+    public PagedResult<Product> search(ProductFilter f) {
+        StringBuilder where = new StringBuilder(" FROM products_v2 p WHERE 1 = 1");
         Map<String, Object> params = new HashMap<>();
+        appendFilters(f, where, params);
+
+        String sql = "SELECT p.*" + where + " ORDER BY " + resolveSort(f.sort()) + ", p.id";
+        Query query = entityManager.createNativeQuery(sql, Product.class);
+        params.forEach(query::setParameter);
+
+        if (f.limit() != null) {
+            query.setFirstResult(Pagination.offset(f.limit(), f.page()));
+            query.setMaxResults(f.limit());
+        }
+        List<Product> items = query.getResultList();
+
+        Query countQuery = entityManager.createNativeQuery("SELECT COUNT(*)" + where);
+        params.forEach(countQuery::setParameter);
+        long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        return new PagedResult<>(items, total);
+    }
+
+    /** Appends the WHERE conditions for the filters actually sent, filling in their parameters. */
+    private static void appendFilters(ProductFilter f, StringBuilder sql, Map<String, Object> params) {
 
         // Free text: every word must appear in name or name_short (case insensitive)
         List<String> words = f.search() == null ? List.of()
@@ -91,18 +113,6 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             }
             sql.append(")");
         }
-
-        sql.append(" ORDER BY ").append(resolveSort(f.sort())).append(", p.id");
-
-        Query query = entityManager.createNativeQuery(sql.toString(), Product.class);
-        params.forEach(query::setParameter);
-
-        if (f.limit() != null) {
-            query.setFirstResult(Pagination.offset(f.limit(), f.page()));
-            query.setMaxResults(f.limit());
-        }
-
-        return query.getResultList();
     }
 
     private static String resolveSort(String sort) {

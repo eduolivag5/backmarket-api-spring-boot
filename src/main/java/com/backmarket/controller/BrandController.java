@@ -45,10 +45,8 @@ public class BrandController {
             @Parameter(description = "Page index (0-based), used together with limit.")
             @RequestParam(required = false) Integer page
     ) {
-        return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", brandService.getBrands(
-                        Pagination.csvInts(category, "category"), search, limit, page))
-        );
+        return ResponseEntity.ok(ApiResponseDto.ok(brandService.getBrands(
+                Pagination.csvInts(category, "category"), search, limit, page)));
     }
 
     /* POST */

@@ -1,5 +1,6 @@
 package com.backmarket.service;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.PriceResponseDto;
 import com.backmarket.dto.ProductFilter;
 import com.backmarket.dto.ProductResponseDto;
@@ -23,16 +24,14 @@ public class ProductService {
     private PriceService priceService;
 
     /* GET */
-    public List<ProductResponseDto> searchProducts(ProductFilter filter) {
+    public PagedResult<ProductResponseDto> searchProducts(ProductFilter filter) {
         Pagination.validate(filter.limit(), filter.page());
         if (filter.minPrice() != null && filter.maxPrice() != null
                 && filter.minPrice() > filter.maxPrice()) {
             throw new IllegalArgumentException("'minPrice' cannot be greater than 'maxPrice'.");
         }
 
-        return productRepository.search(filter).stream()
-                .map(this::mapToProductResponse)
-                .toList();
+        return productRepository.search(filter).map(this::mapToProductResponse);
     }
 
     public Optional<ProductResponseDto> getProductById(UUID id) {

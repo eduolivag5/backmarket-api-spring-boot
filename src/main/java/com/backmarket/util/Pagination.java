@@ -1,5 +1,6 @@
 package com.backmarket.util;
 
+import com.backmarket.dto.PagedResult;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -45,14 +46,14 @@ public final class Pagination {
     }
 
     /** Applies limit/page to an in-memory list (used for small lookup tables). */
-    public static <T> List<T> apply(List<T> items, Integer limit, Integer page) {
+    public static <T> PagedResult<T> apply(List<T> items, Integer limit, Integer page) {
         validate(limit, page);
         if (limit == null) {
-            return items;
+            return new PagedResult<>(items, items.size());
         }
         int from = Math.min(offset(limit, page), items.size());
         int to = Math.min(from + limit, items.size());
-        return items.subList(from, to);
+        return new PagedResult<>(items.subList(from, to), items.size());
     }
 
     /** Splits a comma separated query param ("a, b,c") into trimmed, non-empty values. */

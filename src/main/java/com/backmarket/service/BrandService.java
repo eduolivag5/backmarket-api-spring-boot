@@ -1,5 +1,6 @@
 package com.backmarket.service;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.entity.Brand;
 import com.backmarket.repository.BrandRepository;
 import com.backmarket.util.Pagination;
@@ -16,7 +17,7 @@ public class BrandService {
     private BrandRepository brandRepository;
 
     /* GET */
-    public List<Brand> getBrands(List<Integer> categories, String search, Integer limit, Integer page) {
+    public PagedResult<Brand> getBrands(List<Integer> categories, String search, Integer limit, Integer page) {
         String term = search == null ? "" : search.trim().toLowerCase();
         List<Brand> filtered = brandRepository.findAll(Sort.by("id")).stream()
                 .filter(b -> categories.isEmpty() || categories.contains(b.getCategory()))

@@ -1,5 +1,6 @@
 package com.backmarket.controller;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.ApiResponseDto;
 import com.backmarket.dto.PriceResponseDto;
 import com.backmarket.entity.Price;
@@ -61,19 +62,17 @@ public class PriceController {
             throw new IllegalArgumentException("'minPrice' cannot be greater than 'maxPrice'.");
         }
 
-        List<PriceResponseDto> pricesList =
+        PagedResult<PriceResponseDto> prices =
                 priceService.searchPrices(id, status, minPrice, maxPrice, limit, page);
 
         boolean onlyProductFilter = status == null && minPrice == null && maxPrice == null;
-        if (id != null && onlyProductFilter && pricesList.isEmpty() && (page == null || page == 0)) {
+        if (id != null && onlyProductFilter && prices.total() == 0) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
                     new ApiResponseDto<>(true, "Product prices not found.", null)
             );
         }
 
-        return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", pricesList)
-        );
+        return ResponseEntity.ok(ApiResponseDto.ok(prices));
     }
 
     /* POST */

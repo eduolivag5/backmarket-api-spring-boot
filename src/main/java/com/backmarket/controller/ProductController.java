@@ -94,9 +94,7 @@ public class ProductController {
                 minPrice, maxPrice, status, sort, limit, page
         );
 
-        return ResponseEntity.ok(new ApiResponseDto<>(
-                false, "OK", productService.searchProducts(filter)
-        ));
+        return ResponseEntity.ok(ApiResponseDto.ok(productService.searchProducts(filter)));
     }
 
     /* POST */

@@ -1,9 +1,11 @@
 package com.backmarket.service;
 
+import com.backmarket.dto.PagedResult;
 import com.backmarket.dto.ReviewResponseDto;
 import com.backmarket.repository.ReviewRepository;
 import com.backmarket.util.Pagination;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +18,7 @@ public class ReviewService {
     @Autowired
     private ReviewRepository reviewRepository;
 
-    public List<ReviewResponseDto> getReviews(UUID productId, Double minStars, Double maxStars,
+    public PagedResult<ReviewResponseDto> getReviews(UUID productId, Double minStars, Double maxStars,
                                               Boolean withImage, String sort,
                                               Integer limit, Integer page) {
         Sort order = switch (sort == null ? "stars_desc" : sort.trim().toLowerCase()) {
@@ -26,8 +28,9 @@ public class ReviewService {
                     "Invalid 'sort'. Allowed values: stars_desc, stars_asc.");
         };
 
-        return reviewRepository.search(productId, minStars, maxStars, withImage,
+        Page<ReviewResponseDto> result = reviewRepository.search(productId, minStars, maxStars, withImage,
                 Pagination.pageable(limit, page, order));
+        return new PagedResult<>(result.getContent(), result.getTotalElements());
     }
 
 }

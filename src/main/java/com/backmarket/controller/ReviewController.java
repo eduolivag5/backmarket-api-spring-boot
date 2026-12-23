@@ -61,9 +61,7 @@ public class ReviewController {
             throw new IllegalArgumentException("'minStars' cannot be greater than 'maxStars'.");
         }
 
-        return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", reviewService.getReviews(
-                        product, minStars, maxStars, withImage, sort, limit, page))
-        );
+        return ResponseEntity.ok(ApiResponseDto.ok(reviewService.getReviews(
+                product, minStars, maxStars, withImage, sort, limit, page)));
     }
 }

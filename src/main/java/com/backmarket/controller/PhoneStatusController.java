@@ -65,8 +65,6 @@ public class PhoneStatusController {
             }
         }
 
-        return ResponseEntity.ok(
-                new ApiResponseDto<>(false, "OK", phoneStatusService.getStatuses(search, limit, page))
-        );
+        return ResponseEntity.ok(ApiResponseDto.ok(phoneStatusService.getStatuses(search, limit, page)));
     }
 }
