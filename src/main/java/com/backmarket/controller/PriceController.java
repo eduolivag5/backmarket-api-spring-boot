@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -166,10 +167,32 @@ public class PriceController {
         );
     }
 
+    /* DELETE (bulk) */
+    @Operation(
+            summary = "Delete prices below an amount",
+            description = "Delete every price strictly lower than 'price'. Returns the number of deleted prices."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Prices deleted successfully."),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid 'price' (must be > 0).",
+                    content = @Content),
+            @ApiResponse(responseCode = "500", description = "Internal server error.",
+                    content = @Content)
+    })
+    @DeleteMapping("/below")
+    public ResponseEntity<ApiResponseDto<?>> deletePricesBelow(
+            @Parameter(description = "Prices strictly lower than this amount are deleted.", example = "50")
+            @RequestParam Integer price
+    ) {
+        int deleted = priceService.deletePricesBelow(price);
+        return ResponseEntity.ok(new ApiResponseDto<>(false, "OK", Map.of("deleted", deleted)));
+    }
+
     /* DELETE */
     @Operation(
             summary = "Delete price",
-            description = "Delete a product price by its ID."
+            description = "Delete a product price by its 'id' or, when 'id' is omitted, "
+                    + "by the 'productId' + 'status' combination."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Price deleted successfully."),
@@ -182,8 +205,24 @@ public class PriceController {
     })
     @DeleteMapping
     public ResponseEntity<ApiResponseDto<?>> deletePrice(
-            @RequestParam(required = false) UUID id
+            @Parameter(description = "Price id.")
+            @RequestParam(required = false) UUID id,
+            @Parameter(description = "Product id (used with 'status' when 'id' is omitted).")
+            @RequestParam(required = false) UUID productId,
+            @Parameter(description = "Phone status id (used with 'productId' when 'id' is omitted).")
+            @RequestParam(required = false) Integer status
     ) {
+        // Sin id: se localiza el precio por producto + estado (el id del precio no se expone en la API)
+        if (id == null && productId != null && status != null) {
+            Optional<Price> found = priceService.getPriceByProductAndStatus(productId, status);
+            if (found.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                        new ApiResponseDto<>(true, "Product price not found.", null)
+                );
+            }
+            id = found.get().getId();
+        }
+
         if (id != null) {
             Optional<PriceResponseDto> existing =
                     priceService.getPriceById(id);

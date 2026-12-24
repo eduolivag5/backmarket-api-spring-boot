@@ -73,6 +73,13 @@ public class PriceService {
 
 
     /* DELETE */
+    public int deletePricesBelow(Integer price) {
+        if (price == null || price <= 0) {
+            throw new IllegalArgumentException("'price' must be greater than 0.");
+        }
+        return priceRepository.deleteByPriceLessThan(price);
+    }
+
     public void deletePrice (UUID id) {
         if (!priceRepository.existsById(id)) {
             throw new RuntimeException("Price not found.");
