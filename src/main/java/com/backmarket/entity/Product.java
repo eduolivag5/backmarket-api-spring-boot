@@ -15,9 +15,12 @@ import java.util.UUID;
 public class Product {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID) // Hibernate 7 ya no permite persistir con id null
     @Column(columnDefinition = "uuid")
     private UUID id;
 
+    // Lo rellena la base de datos (valor por defecto de la columna): no se envía en INSERT/UPDATE
+    @Column(insertable = false, updatable = false)
     private String createdAt;
     private Integer category;
     private Integer brand;
