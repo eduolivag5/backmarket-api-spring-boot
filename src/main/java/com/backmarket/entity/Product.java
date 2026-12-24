@@ -1,5 +1,6 @@
 package com.backmarket.entity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -22,6 +23,7 @@ public class Product {
     private Integer brand;
 
     @Column(name = "name_short")
+    @JsonAlias("name_short") // acepta también el nombre en snake_case (lo envía el scraper)
     private String nameShort;
 
     private String name;

@@ -1,5 +1,6 @@
 package com.backmarket.entity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -20,6 +21,7 @@ public class Price {
     private UUID id;
 
     @Column(name = "id_product", columnDefinition = "uuid")
+    @JsonAlias("id_product") // acepta también el nombre en snake_case (lo envía el scraper)
     private UUID productId;
 
     private Integer status;

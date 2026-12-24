@@ -40,7 +40,7 @@ public class ProductService {
     }
 
     public Optional<Product> getProductByNameOrNameShort(String name, String nameShort) {
-        return productRepository.findByNameOrNameShort(name, nameShort);
+        return productRepository.findByNameOrNameShort(name, nameShort).stream().findFirst();
     }
 
     private ProductResponseDto mapToProductResponse(Product product) {

@@ -93,9 +93,10 @@ public class PriceController {
     public ResponseEntity<ApiResponseDto<?>> createPrice(
             @RequestBody(required = false) Price price
     ) {
-        if (price != null) {
+        if (price != null && price.getProductId() != null && price.getStatus() != null) {
+            // Antes se buscaba con price.getId() (siempre null en un alta), así que nunca detectaba duplicados
             Optional<Price> existing =
-                    priceService.getPriceByProductAndStatus(price.getId(), price.getStatus());
+                    priceService.getPriceByProductAndStatus(price.getProductId(), price.getStatus());
 
             if (existing.isPresent()) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(
@@ -116,7 +117,8 @@ public class PriceController {
     /* PUT */
     @Operation(
             summary = "Update price",
-            description = "Update an existing product price."
+            description = "Update an existing product price, identified either by its 'id' or, "
+                    + "when 'id' is omitted, by the 'productId' + 'status' combination."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Price updated successfully."),
@@ -132,8 +134,20 @@ public class PriceController {
             @RequestBody(required = false) Price price
     ) {
         if (price != null) {
-            Optional<PriceResponseDto> existing =
-                    priceService.getPriceById(price.getId());
+            // Sin id: se localiza el precio por producto + estado (el id del precio no se expone en la API)
+            if (price.getId() == null) {
+                if (price.getProductId() == null || price.getStatus() == null) {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                            new ApiResponseDto<>(true, "Bad request: 'id' or 'productId' + 'status' are required.", null)
+                    );
+                }
+                priceService.getPriceByProductAndStatus(price.getProductId(), price.getStatus())
+                        .ifPresent(found -> price.setId(found.getId()));
+            }
+
+            Optional<PriceResponseDto> existing = price.getId() == null
+                    ? Optional.empty()
+                    : priceService.getPriceById(price.getId());
 
             if (existing.isPresent()) {
                 return ResponseEntity.ok(

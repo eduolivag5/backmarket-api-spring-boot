@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -104,8 +105,8 @@ public class ProductController {
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Product created successfully."),
-            @ApiResponse(responseCode = "409", description = "Product already exists.",
-                    content = @Content),
+            @ApiResponse(responseCode = "409", description = "Product already exists. "
+                    + "'data.id' contains the id of the existing product."),
             @ApiResponse(responseCode = "500", description = "Internal server error.",
                     content = @Content)
     })
@@ -119,8 +120,10 @@ public class ProductController {
         );
 
         if (existing.isPresent()) {
+            // Devolvemos el id del producto existente para que el cliente pueda actualizarlo
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                    new ApiResponseDto<>(true, "Product already exists.", null)
+                    new ApiResponseDto<>(true, "Product already exists.",
+                            Map.of("id", existing.get().getId()))
             );
         }
 
